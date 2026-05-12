@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SocialSpace</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:            #f0f2f8;
+      --card:          #ffffff;
+      --primary:       #5b6ef5;
+      --primary-light: #eef0ff;
+      --accent:        #ff6b6b;
+      --green:         #22c55e;
+      --yellow:        #f59e0b;
+      --text:          #1e2235;
+      --muted:         #8a8fa8;
+      --border:        #e4e6f0;
+      --radius:        14px;
+      --shadow:        0 2px 12px rgba(91,110,245,.10);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Nunito', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* ── STATUS BAR ── */
+    #status-bar {
+      background: var(--primary);
+      color: #fff;
+      font-size: .78rem; font-weight: 700;
+      padding: 6px 20px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px;
+    }
+    .status-left { display: flex; align-items: center; gap: 14px; }
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--green);
+      display: inline-block; margin-right: 5px;
+      box-shadow: 0 0 0 2px rgba(34,197,94,.3);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { box-shadow: 0 0 0 2px rgba(34,197,94,.3); }
+      50%      { box-shadow: 0 0 0 5px rgba(34,197,94,.1); }
+    }
+    .status-badge {
+      background: rgba(255,255,255,.2); border-radius: 20px;
+      padding: 2px 10px; font-size: .72rem;
+    }
+    .status-right { display: flex; align-items: center; gap: 14px; opacity: .9; }
+    #status-clock { font-weight: 600; }
+
+    /* ── NAV ── */
+    nav {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 100;
+      padding: 0 20px;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 58px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.06);
+    }
+    .nav-logo { font-size: 1.35rem; font-weight: 800; color: var(--primary); letter-spacing: -.5px; }
+    .nav-tabs { display: flex; gap: 4px; }
+    .nav-tab {
+      background: none; border: none; cursor: pointer;
+      padding: 7px 15px; border-radius: 8px;
+      font-family: inherit; font-size: .88rem; font-weight: 600;
+      color: var(--muted); transition: all .2s;
+    }
+    .nav-tab.active, .nav-tab:hover { background: var(--primary-light); color: var(--primary); }
+    .nav-avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: var(--primary);
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 700; font-size: .88rem;
+      cursor: pointer; position: relative;
+    }
+    .nav-online-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--green); border: 2px solid #fff;
+      position: absolute; bottom: 0; right: 0;
+    }
+
+    /* ── LAYOUT ── */
+    .container { max-width: 620px; margin: 0 auto; padding: 22px 16px; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--card); border-radius: var(--radius);
+      box-shadow: var(--shadow); border: 1px solid var(--border);
+      margin-bottom: 18px; overflow: hidden;
+    }
+
+    /* ── POST CREATOR ── */
+    .post-creator { padding: 16px; }
+    .creator-top { display: flex; gap: 12px; align-items: flex-start; }
+    .creator-avatar {
+      width: 42px; height: 42px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 700; flex-shrink: 0; font-size: .9rem;
+    }
+    .creator-input {
+      flex: 1; border: 1.5px solid var(--border); border-radius: 10px;
+      padding: 10px 14px; font-family: inherit; font-size: .93rem;
+      color: var(--text); background: var(--bg);
+      resize: none; min-height: 76px; outline: none; transition: border-color .2s;
+    }
+    .creator-input:focus { border-color: var(--primary); }
+    .creator-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+    .creator-mood { display: flex; gap: 6px; }
+    .mood-btn {
+      background: var(--bg); border: 1.5px solid var(--border);
+      border-radius: 20px; padding: 5px 12px;
+      font-size: .8rem; font-weight: 700; cursor: pointer;
+      transition: all .2s; color: var(--muted);
+    }
+    .mood-btn:hover, .mood-btn.selected { background: var(--primary-light); border-color: var(--primary); color: var(--primary); }
+    .btn-post {
+      background: var(--primary); color: #fff; border: none; cursor: pointer;
+      padding: 9px 22px; border-radius: 8px;
+      font-family: inherit; font-size: .88rem; font-weight: 700;
+      transition: opacity .2s, transform .1s;
+    }
+    .btn-post:hover { opacity: .88; transform: translateY(-1px); }
+    .btn-post:active { transform: translateY(0); }
+
+    /* ── FEED POST ── */
+    .post-header { display: flex; align-items: center; gap: 12px; padding: 15px 16px 0; }
+    .post-avatar {
+      width: 42px; height: 42px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 700; font-size: .9rem; flex-shrink: 0;
+    }
+    .post-meta { flex: 1; }
+    .post-name { font-weight: 700; font-size: .93rem; }
+    .post-time { font-size: .76rem; color: var(--muted); margin-top: 1px; }
+    .post-status-tag {
+      font-size: .7rem; font-weight: 700; padding: 2px 7px;
+      border-radius: 20px; margin-left: 6px; vertical-align: middle;
+    }
+    .tag-online  { background: #dcfce7; color: #16a34a; }
+    .tag-away    { background: #fef9c3; color: #92400e; }
+    .tag-busy    { background: #fee2e2; color: #b91c1c; }
+    .post-body { padding: 10px 16px 14px; font-size: .93rem; line-height: 1.6; }
+    .post-mood { font-size: .8rem; color: var(--muted); margin-top: 4px; }
+
+    /* ── ACTIONS ── */
+    .post-actions { display: flex; border-top: 1px solid var(--border); padding: 3px 8px; }
+    .action-btn {
+      background: none; border: none; cursor: pointer;
+      padding: 7px 12px; border-radius: 8px;
+      display: flex; align-items: center; gap: 5px;
+      font-family: inherit; font-size: .82rem; font-weight: 600;
+      color: var(--muted); transition: all .2s;
+    }
+    .action-btn:hover { background: var(--bg); color: var(--text); }
+    .action-btn.liked { color: var(--accent); }
+    .action-btn svg { width: 17px; height: 17px; }
+
+    /* ── COMMENTS ── */
+    .comments { padding: 0 16px 14px; display: none; }
+    .comments.open { display: block; }
+    .comment-list { margin-bottom: 10px; }
+    .comment-item { display: flex; gap: 10px; margin-bottom: 9px; }
+    .comment-avatar {
+      width: 30px; height: 30px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 700; font-size: .73rem; flex-shrink: 0;
+    }
+    .comment-bubble { background: var(--bg); border-radius: 10px; padding: 7px 12px; flex: 1; }
+    .comment-author { font-weight: 700; font-size: .8rem; }
+    .comment-text { font-size: .85rem; margin-top: 2px; line-height: 1.4; }
+    .comment-input-row { display: flex; gap: 8px; align-items: center; }
+    .comment-input {
+      flex: 1; border: 1.5px solid var(--border); border-radius: 20px;
+      padding: 7px 14px; font-family: inherit; font-size: .86rem;
+      outline: none; transition: border-color .2s; background: var(--bg);
+    }
+    .comment-input:focus { border-color: var(--primary); }
+    .btn-comment {
+      background: var(--primary); color: #fff; border: none; cursor: pointer;
+      padding: 7px 14px; border-radius: 20px;
+      font-family: inherit; font-size: .8rem; font-weight: 700; transition: opacity .2s;
+    }
+    .btn-comment:hover { opacity: .85; }
+
+    /* ── PROFILE PAGE ── */
+    .profile-cover {
+      height: 120px;
+      background: linear-gradient(135deg, #5b6ef5 0%, #a78bfa 100%);
+    }
+    .profile-info { padding: 0 18px 18px; position: relative; }
+    .profile-pic-wrap { position: relative; display: inline-block; margin-top: -40px; margin-bottom: 8px; }
+    .profile-pic {
+      width: 78px; height: 78px; border-radius: 50%;
+      background: var(--primary); border: 4px solid #fff;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 1.45rem; font-weight: 800;
+    }
+    .profile-online-dot {
+      width: 14px; height: 14px; border-radius: 50%;
+      border: 2px solid #fff;
+      position: absolute; bottom: 4px; right: 4px;
+    }
+    .dot-online  { background: var(--green); }
+    .dot-away    { background: var(--yellow); }
+    .dot-busy    { background: var(--accent); }
+    .dot-offline { background: var(--muted); }
+    .profile-name { font-size: 1.15rem; font-weight: 800; }
+    .profile-handle { color: var(--muted); font-size: .86rem; margin-bottom: 4px; }
+    .profile-status-line { font-size: .82rem; font-weight: 700; margin-bottom: 8px; }
+    .profile-bio { font-size: .9rem; line-height: 1.5; margin-bottom: 14px; color: var(--text); }
+    .profile-stats { display: flex; gap: 22px; margin-bottom: 14px; }
+    .stat { text-align: center; }
+    .stat-num { font-size: 1.05rem; font-weight: 800; }
+    .stat-label { font-size: .72rem; color: var(--muted); }
+    .profile-btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-outline {
+      border: 1.5px solid var(--primary); color: var(--primary);
+      background: none; border-radius: 8px; padding: 7px 16px;
+      font-family: inherit; font-size: .84rem; font-weight: 700;
+      cursor: pointer; transition: all .2s;
+    }
+    .btn-outline:hover { background: var(--primary-light); }
+    .section-title {
+      padding: 12px 18px 8px; border-top: 1px solid var(--border);
+      color: var(--muted); text-transform: uppercase;
+      letter-spacing: .05em; font-size: .74rem; font-weight: 800;
+    }
+
+    /* ── MODAL ── */
+    .modal-bg {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.45); z-index: 200;
+      align-items: center; justify-content: center;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--card); border-radius: var(--radius);
+      width: 92%; max-width: 440px; padding: 24px;
+      box-shadow: 0 8px 40px rgba(0,0,0,.2);
+      animation: slideUp .25s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .modal-title {
+      font-size: 1.05rem; font-weight: 800; margin-bottom: 18px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .modal-close { background: none; border: none; cursor: pointer; font-size: 1.2rem; color: var(--muted); }
+
+    /* ── FORM ── */
+    .form-group { margin-bottom: 14px; }
+    .form-label { font-size: .8rem; font-weight: 700; color: var(--muted); margin-bottom: 5px; display: block; }
+    .form-input, .form-select, .form-textarea {
+      width: 100%; border: 1.5px solid var(--border); border-radius: 8px;
+      padding: 9px 12px; font-family: inherit; font-size: .9rem;
+      color: var(--text); background: var(--bg); outline: none; transition: border-color .2s;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--primary); }
+    .form-textarea { resize: none; min-height: 68px; }
+    .form-hint { font-size: .75rem; color: var(--muted); margin-top: 4px; }
+    .password-wrap { position: relative; }
+    .password-wrap .form-input { padding-right: 40px; }
+    .eye-btn {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; cursor: pointer; color: var(--muted); font-size: .95rem;
+    }
+    .pw-strength { height: 4px; border-radius: 4px; margin-top: 6px; background: var(--border); overflow: hidden; }
+    .pw-strength-bar { height: 100%; width: 0; border-radius: 4px; transition: width .3s, background .3s; }
+    .pw-label { font-size: .72rem; font-weight: 700; margin-top: 3px; }
+    .btn-save {
+      width: 100%; background: var(--primary); color: #fff; border: none;
+      border-radius: 8px; padding: 11px; font-family: inherit;
+      font-size: .92rem; font-weight: 700; cursor: pointer; margin-top: 6px; transition: opacity .2s;
+    }
+    .btn-save:hover { opacity: .88; }
+
+    /* ── STATUS OPTIONS ── */
+    .status-options { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+    .status-opt {
+      border: 1.5px solid var(--border); border-radius: 20px;
+      padding: 6px 14px; font-family: inherit; font-size: .82rem; font-weight: 700;
+      cursor: pointer; background: var(--bg); transition: all .2s;
+    }
+    .status-opt:hover { border-color: var(--primary); }
+    .status-opt.active { background: var(--primary-light); border-color: var(--primary); color: var(--primary); }
+
+    /* ── TOAST ── */
+    #toast {
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--text); color: #fff;
+      padding: 9px 20px; border-radius: 24px;
+      font-size: .86rem; font-weight: 600;
+      opacity: 0; transition: all .3s; pointer-events: none; z-index: 999;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .col-1 { background: #5b6ef5; }
+    .col-2 { background: #ff6b6b; }
+    .col-3 { background: #43c59e; }
+    .col-4 { background: #f59e42; }
+    .col-5 { background: #a78bfa; }
+  </style>
+</head>
+<body>
+
+<!-- ── STATUS BAR ── -->
+<div id="status-bar">
+  <div class="status-left">
+    <span><span class="status-dot"></span><span id="sb-name">Arjun Sharma</span></span>
+    <span class="status-badge" id="sb-status">🟢 Online</span>
+    <span id="sb-mood" style="opacity:.85"></span>
+  </div>
+  <div class="status-right">
+    <span>📍 Lucknow, UP</span>
+    <span id="status-clock">--:--</span>
+  </div>
+</div>
+
+<!-- ── NAV ── -->
+<nav>
+  <div class="nav-logo">✦ SocialSpace</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('feed',this)">Feed</button>
+    <button class="nav-tab" onclick="showPage('profile',this)">Profile</button>
+  </div>
+  <div class="nav-avatar col-1" onclick="showPage('profile', document.querySelectorAll('.nav-tab')[1])">
+    <span id="nav-initials">AS</span>
+    <div class="nav-online-dot"></div>
+  </div>
+</nav>
+
+<div id="toast"></div>
+
+<!-- ════ MODAL: Edit Profile ════ -->
+<div class="modal-bg" id="modal-edit">
+  <div class="modal">
+    <div class="modal-title">
+      ✏️ Edit Profile
+      <button class="modal-close" onclick="closeModal('modal-edit')">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Full Name</label>
+      <input class="form-input" id="edit-name" value="Arjun Sharma"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Username / Handle</label>
+      <input class="form-input" id="edit-handle" value="@arjunsharma"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Bio</label>
+      <textarea class="form-textarea" id="edit-bio">Full-stack developer 💻 · Cricket fan 🏏 · Chai lover ☕ · Building the future from Lucknow!</textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Online Status</label>
+      <div class="status-options">
+        <button class="status-opt active" data-status="online"  onclick="pickStatus(this)">🟢 Online</button>
+        <button class="status-opt"        data-status="away"    onclick="pickStatus(this)">🟡 Away</button>
+        <button class="status-opt"        data-status="busy"    onclick="pickStatus(this)">🔴 Busy</button>
+        <button class="status-opt"        data-status="offline" onclick="pickStatus(this)">⚫ Offline</button>
+      </div>
+    </div>
+    <button class="btn-save" onclick="saveProfile()">Save Changes</button>
+  </div>
+</div>
+
+<!-- ════ MODAL: Change Password ════ -->
+<div class="modal-bg" id="modal-password">
+  <div class="modal">
+    <div class="modal-title">
+      🔒 Change Password
+      <button class="modal-close" onclick="closeModal('modal-password')">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Current Password</label>
+      <div class="password-wrap">
+        <input class="form-input" id="pw-current" type="password" placeholder="Purana password daalen"/>
+        <button class="eye-btn" onclick="toggleEye('pw-current',this)">👁</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">New Password</label>
+      <div class="password-wrap">
+        <input class="form-input" id="pw-new" type="password" placeholder="Kam se kam 8 characters" oninput="checkStrength()"/>
+        <button class="eye-btn" onclick="toggleEye('pw-new',this)">👁</button>
+      </div>
+      <div class="pw-strength"><div class="pw-strength-bar" id="pw-bar"></div></div>
+      <div class="pw-label" id="pw-label" style="color:var(--muted)"></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Confirm New Password</label>
+      <div class="password-wrap">
+        <input class="form-input" id="pw-confirm" type="password" placeholder="Dobara likhein"/>
+        <button class="eye-btn" onclick="toggleEye('pw-confirm',this)">👁</button>
+      </div>
+      <div class="form-hint" id="pw-match-hint"></div>
+    </div>
+    <button class="btn-save" onclick="savePassword()">Update Password</button>
+  </div>
+</div>
+
+<!-- ════ FEED PAGE ════ -->
+<div id="feed" class="page active">
+  <div class="container">
+    <div class="card post-creator">
+      <div class="creator-top">
+        <div class="creator-avatar col-1" id="feed-avatar-icon">AS</div>
+        <textarea class="creator-input" id="postInput" placeholder="Kya soch rahe ho, Arjun? 🤔"></textarea>
+      </div>
+      <div class="creator-bottom">
+        <div class="creator-mood">
+          <button class="mood-btn" onclick="pickMood(this,'😊 Khush')">😊</button>
+          <button class="mood-btn" onclick="pickMood(this,'🎉 Excited')">🎉</button>
+          <button class="mood-btn" onclick="pickMood(this,'😤 Frustrated')">😤</button>
+          <button class="mood-btn" onclick="pickMood(this,'☕ Chai Time')">☕</button>
+        </div>
+        <button class="btn-post" onclick="createPost()">Post Karo</button>
+      </div>
+    </div>
+    <div id="feed-list"></div>
+  </div>
+</div>
+
+<!-- ════ PROFILE PAGE ════ -->
+<div id="profile" class="page">
+  <div class="container">
+    <div class="card">
+      <div class="profile-cover"></div>
+      <div class="profile-info">
+        <div class="profile-pic-wrap">
+          <div class="profile-pic col-1" id="profile-pic-icon">AS</div>
+          <div class="profile-online-dot dot-online" id="profile-dot"></div>
+        </div>
+        <div class="profile-name" id="profile-name-display">Arjun Sharma</div>
+        <div class="profile-handle" id="profile-handle-display">@arjunsharma · Joined June 2023</div>
+        <div class="profile-status-line" id="profile-status-badge">🟢 Online</div>
+        <div class="profile-bio" id="profile-bio-display">Full-stack developer 💻 · Cricket fan 🏏 · Chai lover ☕ · Building the future from Lucknow!</div>
+        <div class="profile-stats">
+          <div class="stat"><div class="stat-num" id="stat-posts">3</div><div class="stat-label">Posts</div></div>
+          <div class="stat"><div class="stat-num">312</div><div class="stat-label">Following</div></div>
+          <div class="stat"><div class="stat-num">2.1k</div><div class="stat-label">Followers</div></div>
+        </div>
+        <div class="profile-btn-row">
+          <button class="btn-outline" onclick="openModal('modal-edit')">✏️ Edit Profile</button>
+          <button class="btn-outline" onclick="openModal('modal-password')">🔒 Password</button>
+        </div>
+      </div>
+      <div class="section-title">Mere Posts</div>
+      <div id="my-posts-list" style="padding:0 18px 18px;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── User State ──
+  const user = {
+    name: "Arjun Sharma", initials: "AS",
+    handle: "@arjunsharma",
+    bio: "Full-stack developer 💻 · Cricket fan 🏏 · Chai lover ☕ · Building the future from Lucknow!",
+    status: "online", color: "col-1"
+  };
+  let selectedMood = "";
+  let nextId = 4;
+
+  let posts = [
+    {
+      id: 1, author: "Priya Patel", initials: "PP", colorClass: "col-2",
+      time: "1h ago", status: "online",
+      text: "IPL finals dekhna tha aur mera internet band ho gaya! 😩 Aap sab ne kaise dekha?",
+      likes: 38, liked: false,
+      comments: [{ author: "Rahul Verma", initials: "RV", colorClass: "col-3", text: "Hotspot pe dekha, yaar! 😂" }]
+    },
+    {
+      id: 2, author: "Rahul Verma", initials: "RV", colorClass: "col-3",
+      time: "3h ago", status: "away",
+      text: "Subah ki masala chai + clean code = perfect din ☕🧑‍💻 Aaj ka din ekdum productive lag raha hai!",
+      likes: 55, liked: false, comments: []
+    },
+    {
+      id: 3, author: "Arjun Sharma", initials: "AS", colorClass: "col-1",
+      time: "Kal", status: "online",
+      text: "Apna pehla Social Media UI banaya aaj — sirf HTML, CSS aur JS se! 😎🚀 Lucknow se namaste!",
+      likes: 22, liked: false,
+      comments: [{ author: "Priya Patel", initials: "PP", colorClass: "col-2", text: "Wah yaar, bahut badhiya! 👏" }]
+    }
+  ];
+
+  // ── Status map ──
+  const statusMap = {
+    online:  { label: "🟢 Online",  dot: "dot-online",  sb: "🟢 Online" },
+    away:    { label: "🟡 Away",    dot: "dot-away",    sb: "🟡 Away" },
+    busy:    { label: "🔴 Busy",    dot: "dot-busy",    sb: "🔴 Busy" },
+    offline: { label: "⚫ Offline", dot: "dot-offline", sb: "⚫ Offline" }
+  };
+
+  function applyStatus(s) {
+    user.status = s;
+    document.getElementById("sb-status").textContent = statusMap[s].sb;
+    document.getElementById("profile-status-badge").textContent = statusMap[s].label;
+    document.getElementById("profile-dot").className = "profile-online-dot " + statusMap[s].dot;
+  }
+
+  // ── Live Clock ──
+  function updateClock() {
+    const n = new Date();
+    document.getElementById("status-clock").textContent =
+      String(n.getHours()).padStart(2,"0") + ":" + String(n.getMinutes()).padStart(2,"0");
+  }
+  updateClock(); setInterval(updateClock, 1000);
+
+  // ── Render Feed ──
+  function renderFeed() {
+    const list = document.getElementById("feed-list");
+    list.innerHTML = "";
+    [...posts].reverse().forEach(p => { list.innerHTML += buildPostHTML(p); });
+    updateProfileStats();
+  }
+
+  function buildPostHTML(p) {
+    const tag = p.status === "online" ? `<span class="post-status-tag tag-online">● Online</span>`
+              : p.status === "away"   ? `<span class="post-status-tag tag-away">● Away</span>`
+              : p.status === "busy"   ? `<span class="post-status-tag tag-busy">● Busy</span>` : "";
+
+    const commentsHTML = p.comments.map(c => `
+      <div class="comment-item">
+        <div class="comment-avatar ${c.colorClass}">${c.initials}</div>
+        <div class="comment-bubble">
+          <div class="comment-author">${c.author}</div>
+          <div class="comment-text">${escapeHTML(c.text)}</div>
+        </div>
+      </div>`).join("");
+
+    return `
+    <div class="card" id="post-${p.id}">
+      <div class="post-header">
+        <div class="post-avatar ${p.colorClass}">${p.initials}</div>
+        <div class="post-meta">
+          <div class="post-name">${p.author}${tag}</div>
+          <div class="post-time">${p.time}</div>
+        </div>
+      </div>
+      <div class="post-body">
+        ${escapeHTML(p.text)}
+        ${p.mood ? `<div class="post-mood">Feeling: ${p.mood}</div>` : ""}
+      </div>
+      <div class="post-actions">
+        <button class="action-btn ${p.liked ? "liked" : ""}" onclick="toggleLike(${p.id})">
+          ${heartIcon(p.liked)}<span id="like-count-${p.id}">${p.likes}</span>
+        </button>
+        <button class="action-btn" onclick="toggleComments(${p.id})">
+          ${commentIcon()}<span id="comment-count-${p.id}">${p.comments.length}</span>
+        </button>
+        <button class="action-btn" onclick="sharePost()">
+          ${shareIcon()} Share
+        </button>
+      </div>
+      <div class="comments" id="comments-${p.id}">
+        <div class="comment-list" id="comment-list-${p.id}">${commentsHTML}</div>
+        <div class="comment-input-row">
+          <input class="comment-input" id="comment-input-${p.id}" placeholder="Comment likhiye…"
+            onkeydown="if(event.key==='Enter') addComment(${p.id})"/>
+          <button class="btn-comment" onclick="addComment(${p.id})">Send</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  // ── Create Post ──
+  function createPost() {
+    const input = document.getElementById("postInput");
+    const text  = input.value.trim();
+    if (!text) { showToast("Kuch likhiye pehle!"); return; }
+    posts.push({
+      id: nextId++, author: user.name, initials: user.initials,
+      colorClass: user.color, time: "Abhi", status: user.status,
+      text, mood: selectedMood, likes: 0, liked: false, comments: []
+    });
+    input.value = ""; selectedMood = "";
+    document.querySelectorAll(".mood-btn").forEach(b => b.classList.remove("selected"));
+    renderFeed();
+    showToast("Post share ho gaya! ✓");
+  }
+
+  function pickMood(btn, mood) {
+    document.querySelectorAll(".mood-btn").forEach(b => b.classList.remove("selected"));
+    if (selectedMood === mood) { selectedMood = ""; return; }
+    btn.classList.add("selected"); selectedMood = mood;
+  }
+
+  // ── Like ──
+  function toggleLike(id) {
+    const p = posts.find(p => p.id === id);
+    p.liked = !p.liked; p.likes += p.liked ? 1 : -1;
+    const btn = document.querySelector(`#post-${id} .action-btn`);
+    btn.classList.toggle("liked", p.liked);
+    btn.innerHTML = heartIcon(p.liked) + `<span id="like-count-${id}">${p.likes}</span>`;
+  }
+
+  // ── Comments ──
+  function toggleComments(id) {
+    const s = document.getElementById("comments-" + id);
+    s.classList.toggle("open");
+    if (s.classList.contains("open")) document.getElementById("comment-input-" + id).focus();
+  }
+
+  function addComment(id) {
+    const input = document.getElementById("comment-input-" + id);
+    const text  = input.value.trim();
+    if (!text) return;
+    const p = posts.find(p => p.id === id);
+    const c = { author: user.name, initials: user.initials, colorClass: user.color, text };
+    p.comments.push(c);
+    const list = document.getElementById("comment-list-" + id);
+    const div  = document.createElement("div");
+    div.className = "comment-item";
+    div.innerHTML = `
+      <div class="comment-avatar ${c.colorClass}">${c.initials}</div>
+      <div class="comment-bubble">
+        <div class="comment-author">${c.author}</div>
+        <div class="comment-text">${escapeHTML(c.text)}</div>
+      </div>`;
+    list.appendChild(div);
+    document.getElementById("comment-count-" + id).textContent = p.comments.length;
+    input.value = "";
+  }
+
+  function sharePost() { showToast("Link clipboard mein copy ho gaya! 🔗"); }
+
+  // ── Page Switch ──
+  function showPage(name, btn) {
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("active"));
+    document.getElementById(name).classList.add("active");
+    btn.classList.add("active");
+    if (name === "profile") renderMyPosts();
+  }
+
+  function renderMyPosts() {
+    const c = document.getElementById("my-posts-list");
+    const mine = posts.filter(p => p.author === user.name).reverse();
+    if (!mine.length) { c.innerHTML = `<p style="color:var(--muted);font-size:.88rem;">Abhi tak koi post nahi.</p>`; return; }
+    c.innerHTML = mine.map(p => `
+      <div style="padding:11px 0;border-bottom:1px solid var(--border)">
+        <div style="font-size:.8rem;color:var(--muted);margin-bottom:3px">${p.time}</div>
+        <div style="font-size:.92rem;line-height:1.5">${escapeHTML(p.text)}</div>
+        <div style="margin-top:5px;font-size:.78rem;color:var(--muted)">❤️ ${p.likes} likes &nbsp;·&nbsp; 💬 ${p.comments.length} comments</div>
+      </div>`).join("");
+  }
+
+  function updateProfileStats() {
+    document.getElementById("stat-posts").textContent = posts.filter(p => p.author === user.name).length;
+  }
+
+  // ── Modals ──
+  function openModal(id)  { document.getElementById(id).classList.add("open"); }
+  function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+  document.querySelectorAll(".modal-bg").forEach(bg => {
+    bg.addEventListener("click", e => { if (e.target === bg) bg.classList.remove("open"); });
+  });
+
+  function pickStatus(btn) {
+    document.querySelectorAll(".status-opt").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+  }
+
+  // ── Save Profile ──
+  function saveProfile() {
+    const name   = document.getElementById("edit-name").value.trim();
+    const handle = document.getElementById("edit-handle").value.trim();
+    const bio    = document.getElementById("edit-bio").value.trim();
+    const sBtnEl = document.querySelector(".status-opt.active");
+    const status = sBtnEl ? sBtnEl.dataset.status : user.status;
+
+    if (!name) { showToast("Naam khali nahi ho sakta!"); return; }
+
+    user.name = name; user.handle = handle; user.bio = bio;
+
+    const parts = name.split(" ").filter(Boolean);
+    user.initials = (parts.length >= 2 ? parts[0][0] + parts[1][0] : parts[0].slice(0,2)).toUpperCase();
+
+    // Update all UI spots
+    document.getElementById("profile-name-display").textContent   = name;
+    document.getElementById("profile-handle-display").textContent = handle + " · Joined June 2023";
+    document.getElementById("profile-bio-display").textContent    = bio;
+    document.getElementById("sb-name").textContent                = name;
+    document.getElementById("nav-initials").textContent           = user.initials;
+    document.getElementById("feed-avatar-icon").textContent       = user.initials;
+    document.getElementById("profile-pic-icon").textContent       = user.initials;
+    document.getElementById("postInput").placeholder              = `Kya soch rahe ho, ${name.split(" ")[0]}? 🤔`;
+
+    applyStatus(status);
+    closeModal("modal-edit");
+    showToast("Profile update ho gaya! ✓");
+  }
+
+  // ── Password ──
+  function checkStrength() {
+    const v = document.getElementById("pw-new").value;
+    const bar = document.getElementById("pw-bar");
+    const lbl = document.getElementById("pw-label");
+    let s = 0;
+    if (v.length >= 8)        s++;
+    if (/[A-Z]/.test(v))      s++;
+    if (/[0-9]/.test(v))      s++;
+    if (/[^A-Za-z0-9]/.test(v)) s++;
+    const m = [
+      { w:"0%",   c:"#e4e6f0", t:"" },
+      { w:"25%",  c:"#ef4444", t:"Bahut Kamzor 😟" },
+      { w:"50%",  c:"#f59e0b", t:"Theek Hai 😐" },
+      { w:"75%",  c:"#3b82f6", t:"Acha Hai 👍" },
+      { w:"100%", c:"#22c55e", t:"Ekdum Dum Dar! 💪" }
+    ];
+    bar.style.width = m[s].w; bar.style.background = m[s].c;
+    lbl.textContent = m[s].t; lbl.style.color = m[s].c;
+  }
+
+  function toggleEye(inputId, btn) {
+    const el = document.getElementById(inputId);
+    el.type = el.type === "password" ? "text" : "password";
+    btn.textContent = el.type === "password" ? "👁" : "🙈";
+  }
+
+  function savePassword() {
+    const cur     = document.getElementById("pw-current").value;
+    const nw      = document.getElementById("pw-new").value;
+    const confirm = document.getElementById("pw-confirm").value;
+    const hint    = document.getElementById("pw-match-hint");
+
+    if (!cur)           { showToast("Purana password daalna zaroori hai!"); return; }
+    if (nw.length < 8)  { showToast("Naya password kam se kam 8 characters ka ho!"); return; }
+    if (nw !== confirm) { hint.textContent = "⚠️ Passwords match nahi kar rahe!"; hint.style.color = "#ef4444"; return; }
+
+    hint.textContent = "";
+    ["pw-current","pw-new","pw-confirm"].forEach(id => document.getElementById(id).value = "");
+    document.getElementById("pw-bar").style.width = "0";
+    document.getElementById("pw-label").textContent = "";
+    closeModal("modal-password");
+    showToast("Password badal gaya! 🔐");
+  }
+
+  // ── Toast ──
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg; t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  // ── Helpers ──
+  function escapeHTML(str) {
+    return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+  function heartIcon(f) {
+    return f ? `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`
+         : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
+  }
+  function commentIcon() {
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Comment`;
+  }
+  function shareIcon() {
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`;
+  }
+
+  // ── Init ──
+  renderFeed();
+</script>
+</body>
+</html>
